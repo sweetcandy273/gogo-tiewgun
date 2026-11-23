@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { CalendarDays, Info, Languages, LayoutGrid, Plus, Shirt, Ticket, Wallet } from 'lucide-vue-next'
 import QuickExpense from '../../components/QuickExpense.vue'
 import { errMessage, repo } from '../../lib/repo'
+import { readTripCache, writeTripCache } from '../../lib/tripCache'
 import { TripKey } from '../../lib/tripContext'
 import type { Trip } from '../../lib/types'
 import { guides } from '../../trips/registry'
@@ -16,6 +17,7 @@ const quickOpen = ref(false)
 const showQuick = computed(() => !!trip.value && route.name !== 'expenses' && route.name !== 'outfits' && route.name !== 'bookings')
 const trip = ref<Trip | null>(null)
 const error = ref<string | null>(null)
+const stale = ref(false)
 
 const tripRef = computed<Trip>({
   get: () => trip.value as Trip,
@@ -29,14 +31,25 @@ const ctx = { trip: tripRef, guide: guide.value, base: base.value }
 provide(TripKey, ctx)
 
 async function load() {
+  // show the copy kept on this device right away, then refresh from the server
+  // (so a slow or missing connection never blocks the guide)
+  const cached = readTripCache(props.slug)
+  if (cached) {
+    trip.value = cached
+    stale.value = true
+    ctx.guide = guides[props.slug] ?? null
+    ctx.base = `/t/${props.slug}`
+  }
   try {
     const t = await repo.getTrip(props.slug)
     if (!t || t.deleted_at) { await router.replace('/'); return } // missing or in the trash
     trip.value = t
+    stale.value = false
+    writeTripCache(t)
     ctx.guide = guides[props.slug] ?? null
     ctx.base = `/t/${props.slug}`
   } catch (e) {
-    error.value = errMessage(e)
+    if (!cached) error.value = errMessage(e) // with a cached copy we stay on it (offline)
   }
 }
 watch(() => props.slug, () => { trip.value = null; void load() }, { immediate: true })
@@ -54,6 +67,7 @@ const tabs = computed(() => [
 
 <template>
   <div class="mx-auto min-h-dvh max-w-2xl pb-24">
+    <p v-if="stale" class="m-4 rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900">ออฟไลน์ · แสดงแผนที่บันทึกไว้ในเครื่อง (ค่าใช้จ่ายและข้อมูลจองอาจยังไม่อัปเดต)</p>
     <p v-if="error" class="m-4 rounded-xl bg-rose-100 px-3 py-2 text-sm text-rose-800">{{ error }}</p>
     <p v-else-if="!trip" class="py-16 text-center text-sm text-mute">กำลังโหลด…</p>
     <RouterView v-else :key="slug" />
