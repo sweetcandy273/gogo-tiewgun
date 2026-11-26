@@ -47,10 +47,10 @@ const guide: Guide = {
       note: 'รถรับส่งสนามบินฟรี 24 ชม. (จองล่วงหน้า 1 ชม.)', photo: `${P}/photo-01.webp`,
     },
     {
-      city: 'ชิงเต่า · 4 คืน (14→18 ม.ค.)', amapCity: '青岛', name: 'Shangyun Hotel (Taidong Pedestrian Street)',
-      zh: '', address: '3rd Floor, No. 122 Taidong 3rd Road, Qingdao',
+      city: 'ชิงเต่า · 4 คืน (14→18 ม.ค.)', amapCity: '青岛', name: 'QingdaoYueji Hostel',
+      zh: '青岛悦己民宿(台东步行街青岛啤酒博物馆店)', address: 'Building 1, No. 72 Liaoning Road, Shibei District (辽宁路72号1号楼)',
       phones: [],
-      note: 'เดินไปรถไฟฟ้า Taidong ~450 ม. · ถนนคนเดินไถตง ~520 ม. · ชื่อจีน เบอร์โทร ยังไม่ได้ใส่ (ต้องเช็กใน Trip.com)',
+      note: 'ห้อง Curly Art Tub Room · เช็กอินหลัง 15:00 · เคาน์เตอร์ 24 ชม. ฝากกระเป๋าฟรี · เดินไปรถไฟฟ้า Taidong ~530 ม. · เบอร์โทรดูในแอป Trip.com',
     },
   ],
   emergency: [
@@ -74,7 +74,8 @@ const guide: Guide = {
     'บันทึกใบจองไว้ออฟไลน์',
   ],
   budget: [
-    { item: 'แพ็กเกจ (ตั๋ว CZ 4 เที่ยว + โรงแรมชิงเต่า)', thb: '12,390', status: 'ok' },
+    { item: 'แพ็กเกจตั๋ว CZ 4 เที่ยว (ตัดโรงแรมเดิมออกแล้ว คืนเงิน ฿5,100)', thb: '9,840', status: 'ok' },
+    { item: 'QingdaoYueji Hostel ชิงเต่า 4 คืน (฿3,067.94 ต่อห้อง)', thb: '1,534', status: 'ok' },
     { item: 'Naiya Hotel กวางโจว', thb: '385', status: 'ok' },
     { item: 'สวนสัตว์ (¥8.5)', thb: '39', status: 'ok' },
     { item: 'รถ/เดินทางในจีน (¥156–253)', thb: '718–1,164', status: 'est' },
@@ -82,7 +83,7 @@ const guide: Guide = {
     { item: 'ประกันเดินทาง Sompo Standard', thb: '413.64', status: 'ok' },
     { item: 'eSIM (ยังไม่ซื้อ)', thb: '569', status: 'est' },
   ],
-  budgetTotal: '15,895–17,261',
+  budgetTotal: '14,879–16,245',
   budgetNote: 'ต่อคน · ไม่รวมช้อปปิ้งและเสื้อผ้า · ¥1 ≈ ฿4.6 (จากเล่ม v18)',
 }
 
