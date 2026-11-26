@@ -39,7 +39,7 @@ export interface Guide {
   flights: { leg: string; date: string; no: string; route: string; time: string }[]
   flightsTitle?: string
   bookingNote?: string
-  hotels: { city: string; amapCity?: string; name: string; zh: string; address: string; phones: string[]; note: string; photo: string }[]
+  hotels: { city: string; amapCity?: string; name: string; zh: string; address: string; phones: string[]; note: string; photo?: string }[]
   emergency: { label: string; value: string }[]
   checklist: string[]
   budget: { item: string; thb: string; status: 'ok' | 'est' }[]

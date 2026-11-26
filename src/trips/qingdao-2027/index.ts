@@ -47,10 +47,10 @@ const guide: Guide = {
       note: 'รถรับส่งสนามบินฟรี 24 ชม. (จองล่วงหน้า 1 ชม.)', photo: `${P}/photo-01.webp`,
     },
     {
-      city: 'ชิงเต่า · 4 คืน (14→18 ม.ค.)', amapCity: '青岛', name: '12 Shan Yuntang Hotel',
-      zh: '十二山·云棠酒店(青岛登州路啤酒博物馆店)', address: '寿光路18号 (Shouguang Road No.18)',
-      phones: ['+86-18561709051'],
-      note: 'ตึกอิฐแดง 3 ชั้น ป้ายไฟ 云棠酒店 · ใกล้พิพิธภัณฑ์เบียร์', photo: `${P}/photo-02.webp`,
+      city: 'ชิงเต่า · 4 คืน (14→18 ม.ค.)', amapCity: '青岛', name: 'Shangyun Hotel (Taidong Pedestrian Street)',
+      zh: '', address: '3rd Floor, No. 122 Taidong 3rd Road, Qingdao',
+      phones: [],
+      note: 'เดินไปรถไฟฟ้า Taidong ~450 ม. · ถนนคนเดินไถตง ~520 ม. · ชื่อจีน เบอร์โทร ยังไม่ได้ใส่ (ต้องเช็กใน Trip.com)',
     },
   ],
   emergency: [

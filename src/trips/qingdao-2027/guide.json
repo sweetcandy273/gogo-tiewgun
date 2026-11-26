@@ -249,11 +249,9 @@
     },
     {
      "time": "~19:30–20:00",
-     "title": "ถึง <span class=\"zh\">十二山·云棠酒店</span> เช็กอิน",
-     "body": "เคาน์เตอร์เปิด 24 ชม. (ตามไฟล์เดิม) · ขอห้องปลอดบุหรี่/เงียบ · ถึงเร็วขึ้น ~2 ชม. → ทันออกไปกินมื้อเย็นแถวโรงแรม",
-     "zh": [
-      "十二山·云棠酒店"
-     ],
+     "title": "ถึงโรงแรมชิงเต่า (Shangyun) เช็กอิน",
+     "body": "เช็กอินหลัง 14:00 (ตามหน้าจอง Trip.com) · เวลาเคาน์เตอร์ยังไม่ยืนยัน <span class=\"tag tag-chk\">ต้องเช็ก</span> · ขอห้องปลอดบุหรี่ ห้องเงียบ ไม่ติดถนน และถามเรื่องเครื่องทำความร้อน · ถึงเร็วขึ้น ~2 ชม. → ทันออกไปกินมื้อเย็นแถวโรงแรม",
+     "zh": [],
      "tags": [
       {
        "kind": "est",
@@ -265,9 +263,8 @@
     {
      "time": "~20:00",
      "title": "มื้อเย็นใกล้โรงแรม",
-     "body": "โรงแรมอยู่ย่านถนน <span class=\"zh\">登州路</span> ใกล้พิพิธภัณฑ์เบียร์ · ยังไม่มีร้านที่ยืนยัน <span class=\"tag tag-chk\">ต้องเช็ก</span> → ค้น Amap “<span class=\"zh\">美食</span>” หรือ “<span class=\"zh\">饺子</span>” ใกล้โรงแรม ดูเวลาเปิดและรีวิวก่อนเดิน · เหนื่อยก็ซื้อร้านสะดวกซื้อ <span class=\"zh\">便利店</span> ได้",
+     "body": "โรงแรมอยู่ที่ Taidong 3rd Road ห่างถนนคนเดินไถตงประมาณ 520 ม. (ตามหน้า Trip.com) · ยังไม่มีร้านที่ยืนยัน <span class=\"tag tag-chk\">ต้องเช็ก</span> → ค้น Amap “<span class=\"zh\">美食</span>” หรือ “<span class=\"zh\">饺子</span>” ใกล้โรงแรม ดูเวลาเปิดและรีวิวก่อนเดิน · เหนื่อยก็ซื้อร้านสะดวกซื้อ <span class=\"zh\">便利店</span> ได้",
      "zh": [
-      "登州路",
       "美食",
       "饺子",
       "便利店"
@@ -284,34 +281,11 @@
    "cards": [
     {
      "title": "ที่อยู่โรงแรมชิงเต่า",
-     "body": "<span class=\"zh\">十二山·云棠酒店</span><br/>(<span class=\"zh\">青岛登州路啤酒博物馆店</span>) <span class=\"zh\">寿光路18号</span> (Shouguang Road No.18) +86-18561709051",
-     "zh": [
-      "十二山·云棠酒店",
-      "青岛登州路啤酒博物馆店",
-      "寿光路18号"
-     ]
-    },
-    {
-     "title": "คัดลอกชื่อใน Amap",
-     "body": "12 Shan Yuntang Hotel (Qingdao Dengzhou Road Brewery Museum Shop)",
+     "body": "Shangyun Hotel (Taidong Pedestrian Street)<br/>3rd Floor, No. 122 Taidong 3rd Road, Qingdao<br/><span class=\"tag tag-chk\">ต้องเช็ก</span> ชื่อจีน ที่อยู่ภาษาจีน เบอร์โทร — กดปุ่ม \"ที่อยู่ในภาษาท้องถิ่น\" ในหน้าจอง Trip.com",
      "zh": []
-    },
-    {
-     "title": "จุดสังเกต",
-     "body": "ตึกอิฐแดง 3 ชั้น ป้ายไฟ <span class=\"zh\">云棠酒店</span> + โลโก้ <span class=\"zh\">十二山</span><br/>ถนนเล็ก มีรถจอดข้างทาง<br/><span class=\"zh\">寿光路18号</span>",
-     "zh": [
-      "云棠酒店",
-      "十二山",
-      "寿光路18号"
-     ]
     }
    ],
-   "photos": [
-    {
-     "src": "/trips/qingdao-2027/photo-02.webp",
-     "caption": "Shiershan · Yuntang Hotel (Qingdao Dengzhou Road Beer Museum) · ภาพจากคุณ"
-    }
-   ]
+   "photos": []
   },
   {
    "label": "DAY 3",

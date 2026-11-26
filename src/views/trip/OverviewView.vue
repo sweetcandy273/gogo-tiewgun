@@ -85,18 +85,18 @@ const countdown = computed(() => {
         <h2 class="mb-2 text-lg font-bold">ที่พัก</h2>
         <div class="space-y-3">
           <article v-for="h in guide.hotels" :key="h.name" class="card overflow-hidden !p-0">
-            <img :src="h.photo" :alt="h.name" class="h-40 w-full object-cover" loading="lazy" />
+            <img v-if="h.photo" :src="h.photo" :alt="h.name" class="h-40 w-full object-cover" loading="lazy" />
             <div class="space-y-1.5 p-4">
               <p class="text-xs font-semibold text-brick">{{ h.city }}</p>
               <h3 class="font-bold">{{ h.name }}</h3>
-              <button class="zh-chip text-left text-sm" @click="copyPlace(h.zh)">{{ h.zh }}</button>
+              <button v-if="h.zh" class="zh-chip text-left text-sm" @click="copyPlace(h.zh)">{{ h.zh }}</button>
               <p class="text-sm text-mute"><ZhText :text="h.address" /></p>
               <p class="text-xs text-mute">{{ h.note }}</p>
               <div class="flex flex-wrap gap-2 pt-1">
-                <button class="btn-primary !py-1.5 text-xs" @click="showDriver({ zh: h.zh, sub: h.address, city: h.amapCity })">
+                <button v-if="h.zh" class="btn-primary !py-1.5 text-xs" @click="showDriver({ zh: h.zh, sub: h.address, city: h.amapCity })">
                   <CarTaxiFront class="size-3.5" /> ให้คนขับดู
                 </button>
-                <a :href="amapSearchUrl(h.zh, h.amapCity)" target="_blank" rel="noopener noreferrer" class="btn-ghost !py-1.5 text-xs">
+                <a :href="amapSearchUrl(h.zh || h.name, h.amapCity)" target="_blank" rel="noopener noreferrer" class="btn-ghost !py-1.5 text-xs">
                   <MapPin class="size-3.5" /> เปิดใน Amap
                 </a>
                 <a v-for="p in h.phones" :key="p" :href="`tel:${p.replace(/[^+\d]/g, '')}`" class="btn-ghost !py-1.5 text-xs">
