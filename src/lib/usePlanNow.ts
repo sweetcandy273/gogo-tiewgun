@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import type { Guide } from '../trips/registry'
 import { buildTimeline, clockOverride, nowState } from './now'
 
@@ -11,14 +11,17 @@ export function plainText(html: string): string {
     .trim()
 }
 
-/** Reactive "where are we in the plan" for the trip guide; ticks every 30 s. */
-export function usePlanNow(guide: Guide | null) {
+/** Reactive "where are we in the plan" for the trip guide; ticks every 30 s and follows guide changes. */
+export function usePlanNow(guide: MaybeRefOrGetter<Guide | null>) {
   const fixed = typeof location === 'undefined' ? null : clockOverride(location.search)
   const now = ref(fixed ?? Date.now())
   const timer = fixed === null ? setInterval(() => { now.value = Date.now() }, 30_000) : undefined
-  onBeforeUnmount(() => clearInterval(timer))
+  if (getCurrentScope()) onScopeDispose(() => clearInterval(timer))
 
-  const timeline = guide ? buildTimeline(guide.days) : []
-  const state = computed(() => nowState(timeline, now.value))
-  return { state, now }
+  const timeline = computed(() => {
+    const g = toValue(guide)
+    return g ? buildTimeline(g.days) : []
+  })
+  const state = computed(() => nowState(timeline.value, now.value))
+  return { state, now, timeline }
 }

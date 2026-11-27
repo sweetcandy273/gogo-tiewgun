@@ -17,6 +17,10 @@ export const router = createRouter({
         { path: 'phrases', name: 'phrases', component: () => import('./views/trip/PhrasesView.vue') },
         { path: 'bookings', name: 'bookings', component: () => import('./views/trip/BookingsView.vue') },
         { path: 'info', name: 'info', component: () => import('./views/trip/InfoView.vue') },
+        // plan editor (days + phrases); edit/day/:id uses the draft's ids, so reordering never opens the wrong day
+        { path: 'edit', name: 'edit', component: () => import('./views/trip/GuideEditView.vue') },
+        { path: 'edit/day/:id', name: 'edit-day', component: () => import('./views/trip/DayEditView.vue'), props: true },
+        { path: 'edit/phrases', name: 'edit-phrases', component: () => import('./views/trip/PhrasesEditView.vue') },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

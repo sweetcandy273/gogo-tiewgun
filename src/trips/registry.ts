@@ -2,8 +2,10 @@ import qingdao from './qingdao-2027'
 
 export interface DayItem {
   time: string
-  title: string // trusted HTML from the trip book (bundled, never user input)
-  body: string // trusted HTML from the trip book
+  /** sanitized HTML: always `sanitizeRich` output once it went through `normalizeDoc` (lib/guideDoc.ts) */
+  title: string
+  /** sanitized HTML (same rule as title) */
+  body: string
   zh: string[]
   tags: { kind: string; text: string }[]
   minor: boolean
@@ -22,9 +24,13 @@ export interface Day {
   /** UTC offset of the day's times (default '+08:00') */
   tz?: string
   items: DayItem[]
-  cards: { title: string; body: string; zh: string[] }[]
-  photos: { src: string; caption: string }[]
+  cards: DayCard[]
+  photos: DayPhoto[]
 }
+/** title is plain text, body is sanitized HTML */
+export interface DayCard { title: string; body: string; zh: string[] }
+/** src must pass `safePhotoSrc` (lib/guideDoc.ts) */
+export interface DayPhoto { src: string; caption: string }
 export interface Phrase { meaning: string; zh: string; pinyin: string; read: string }
 
 /** Optional hand-written guide for a trip (itinerary, phrases, info). Keyed by trips.slug. */
@@ -46,6 +52,8 @@ export interface Guide {
   budgetTotal: string
   budgetNote: string
 }
+
+export type PhraseSection = Guide['phrases'][number]
 
 export const guides: Record<string, Guide> = {
   'qingdao-2027': qingdao,

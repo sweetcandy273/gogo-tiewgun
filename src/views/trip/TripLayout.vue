@@ -5,16 +5,17 @@ import { CalendarDays, Info, Languages, LayoutGrid, Plus, Shirt, Ticket, Wallet 
 import QuickExpense from '../../components/QuickExpense.vue'
 import { errMessage, repo } from '../../lib/repo'
 import { readTripCache, writeTripCache } from '../../lib/tripCache'
-import { TripKey } from '../../lib/tripContext'
+import { TripKey, type TripCtx } from '../../lib/tripContext'
 import type { Trip } from '../../lib/types'
-import { guides } from '../../trips/registry'
+import { useGuideLoader } from '../../lib/useGuide'
 
 const props = defineProps<{ slug: string }>()
 const router = useRouter()
 const route = useRoute()
 const quickOpen = ref(false)
-// pages with their own add button don't get the quick one
-const showQuick = computed(() => !!trip.value && route.name !== 'expenses' && route.name !== 'outfits' && route.name !== 'bookings')
+// pages with their own add button (and the plan editor, which has its own save bar) don't get the quick one
+const NO_QUICK = new Set(['expenses', 'outfits', 'bookings', 'edit', 'edit-day', 'edit-phrases'])
+const showQuick = computed(() => !!trip.value && !NO_QUICK.has(String(route.name)))
 const trip = ref<Trip | null>(null)
 const error = ref<string | null>(null)
 const stale = ref(false)
@@ -23,11 +24,12 @@ const tripRef = computed<Trip>({
   get: () => trip.value as Trip,
   set: (v) => { trip.value = v },
 })
-const guide = computed(() => guides[props.slug] ?? null)
+// plan: stored doc → cache → bundled, normalized once here (one guide_get per slug)
+const { guide, meta, applySaved, reloadGuide } = useGuideLoader(() => props.slug)
 const base = computed(() => `/t/${props.slug}`)
 
-// provide a stable object; children read .trip (writable ref) and .guide/.base snapshots
-const ctx = { trip: tripRef, guide: guide.value, base: base.value }
+// provide a stable object; children read .trip (writable ref), .guide/.meta (reactive) and .base (snapshot)
+const ctx: TripCtx = { trip: tripRef, guide, meta, base: base.value, applySaved, reloadGuide }
 provide(TripKey, ctx)
 
 async function load() {
@@ -37,7 +39,6 @@ async function load() {
   if (cached) {
     trip.value = cached
     stale.value = true
-    ctx.guide = guides[props.slug] ?? null
     ctx.base = `/t/${props.slug}`
   }
   try {
@@ -46,7 +47,6 @@ async function load() {
     trip.value = t
     stale.value = false
     writeTripCache(t)
-    ctx.guide = guides[props.slug] ?? null
     ctx.base = `/t/${props.slug}`
   } catch (e) {
     if (!cached) error.value = errMessage(e) // with a cached copy we stay on it (offline)

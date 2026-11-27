@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
-import type { RealtimeChannel } from '@supabase/supabase-js'
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { VaultAuthError } from './vaultRepo'
 import type { CheckItem, Cloth, ClothInput, Expense, ExpenseInput, OutfitPick, Trip, TripInput } from './types'
 
 export interface Repo {
@@ -11,8 +12,12 @@ export interface Repo {
   /** soft delete: hide the trip (restorable) */
   trashTrip(id: string): Promise<void>
   restoreTrip(id: string): Promise<void>
-  /** delete for good (only offered from the trash) */
-  removeTrip(id: string): Promise<void>
+  /**
+   * delete for good (only offered from the trash). Supabase: rpc trip_delete(slug, vault token), because anon can no
+   * longer DELETE trips (migration 011); throws VaultAuthError when the trip has a vault and the token is missing/bad.
+   * Demo mode ignores `who`.
+   */
+  removeTrip(id: string, who?: { slug: string; token?: string | null }): Promise<void>
   listExpenses(tripId: string): Promise<Expense[]>
   createExpense(input: ExpenseInput): Promise<Expense>
   updateExpense(id: string, input: ExpenseInput): Promise<Expense>
@@ -21,7 +26,8 @@ export interface Repo {
   createCloth(input: ClothInput): Promise<Cloth>
   updateCloth(id: string, input: ClothInput): Promise<Cloth>
   removeCloth(c: Cloth): Promise<void>
-  uploadPhoto(tripId: string, blob: Blob): Promise<{ url: string; path: string }>
+  /** upload to bucket 'clothes' at `${prefix}${tripId}/<uuid>.jpg`; prefix must be '' or like 'guide/' (see photoPath) */
+  uploadPhoto(tripId: string, blob: Blob, prefix?: string): Promise<{ url: string; path: string }>
   removePhoto(path: string): Promise<void>
   listPicks(tripId: string): Promise<OutfitPick[]>
   /** replace the picks of `day` among `scope` clothes (one person's) with `selected` */
@@ -63,6 +69,7 @@ const localChecks = {
 const CHECK_COLS = 'trip_id,item_key,label,done,done_by,created_at'
 
 const TRIP_COLS_BASE = 'id,slug,name,start_date,end_date,currency,rate_to_thb'
+export const TRIP_DELETE_NEEDS_SQL = 'ลบถาวรยังไม่ได้ ต้องรัน SQL 011 (เสริมความปลอดภัย) ใน Supabase ก่อน'
 export const TRASH_NEEDS_SQL = 'ถังขยะยังใช้ไม่ได้ ต้องรัน SQL 009 ใน Supabase ก่อน'
 const EXP_COLS_BASE = 'id,trip_id,spent_on,category,title,currency,amount,paid_by,split,note,created_at,updated_at'
 
@@ -87,10 +94,22 @@ const toCloth = (r: Record<string, unknown>): Cloth => ({
   settled: r.settled === true,
 })
 
-class SupabaseRepo implements Repo {
+export const PHOTO_PREFIX_ERROR = 'ที่เก็บรูปไม่ถูกต้อง'
+// one or more "segment/" parts; no "..", no leading "/", no empty segment
+const PHOTO_PREFIX_RE = /^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*$/
+
+/** Storage path inside bucket 'clothes': `${prefix}${tripId}/${id}.jpg` (prefix '' keeps the original scheme). */
+export function photoPath(tripId: string, prefix = '', id: string = crypto.randomUUID()): string {
+  if (!PHOTO_PREFIX_RE.test(prefix) || prefix.includes('..')) throw new Error(PHOTO_PREFIX_ERROR)
+  return `${prefix}${tripId}/${id}.jpg`
+}
+
+export class SupabaseRepo implements Repo {
+  /** client is injectable for tests; defaults to the configured one */
+  constructor(private readonly client: SupabaseClient | null = supabase) {}
   private get db() {
-    if (!supabase) throw new Error('Supabase is not configured')
-    return supabase
+    if (!this.client) throw new Error('Supabase is not configured')
+    return this.client
   }
 
   private get tripCols() { return dbFeatures.trash ? TRIP_COLS_BASE + ',deleted_at' : TRIP_COLS_BASE }
@@ -146,9 +165,20 @@ class SupabaseRepo implements Repo {
   }
   async trashTrip(id: string) { await this.setDeleted(id, new Date().toISOString()) }
   async restoreTrip(id: string) { await this.setDeleted(id, null) }
-  async removeTrip(id: string) {
-    const { error } = await this.db.from('trips').delete().eq('id', id)
-    if (error) throw error
+  async removeTrip(_id: string, who?: { slug: string; token?: string | null }) {
+    if (!who?.slug) throw new Error('ไม่พบทริปนี้')
+    const { data, error } = await this.db.rpc('trip_delete', { p_slug: who.slug, p_token: who.token ?? null })
+    if (error) {
+      const e = error as { code?: string; message?: string }
+      if (e.code === '28000' || /vault_unauthorized/.test(e.message ?? '')) throw new VaultAuthError()
+      // function not created yet → migration 011 not run (the old direct DELETE is blocked by 011 anyway)
+      if (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message ?? '')) {
+        throw new Error(TRIP_DELETE_NEEDS_SQL)
+      }
+      throw error
+    }
+    const r = (data ?? {}) as { ok?: boolean; reason?: string }
+    if (r.ok !== true) throw new Error(r.reason === 'not_found' ? 'ไม่พบทริปนี้ (อาจถูกลบไปแล้ว)' : 'ลบไม่สำเร็จ')
   }
 
   private get expCols() { return dbFeatures.settled ? EXP_COLS_BASE + ',settled' : EXP_COLS_BASE }
@@ -244,8 +274,8 @@ class SupabaseRepo implements Repo {
     if (error) throw error
     if (c.photo_path) await this.removePhoto(c.photo_path).catch(() => { /* orphan file is harmless */ })
   }
-  async uploadPhoto(tripId: string, blob: Blob) {
-    const path = `${tripId}/${crypto.randomUUID()}.jpg`
+  async uploadPhoto(tripId: string, blob: Blob, prefix = '') {
+    const path = photoPath(tripId, prefix)
     const { error } = await this.db.storage.from('clothes').upload(path, blob, { contentType: 'image/jpeg', upsert: false })
     if (error) throw error
     const { data } = this.db.storage.from('clothes').getPublicUrl(path)
@@ -318,7 +348,7 @@ class SupabaseRepo implements Repo {
 }
 
 /** Demo mode: everything lives only in this browser's localStorage. */
-class LocalRepo implements Repo {
+export class LocalRepo implements Repo {
   private read<T>(key: string, fallback: T[]): T[] {
     try {
       const raw = localStorage.getItem(key)
@@ -414,7 +444,8 @@ class LocalRepo implements Repo {
     this.write('gogo-demo-clothes', this.clothes().filter((x) => x.id !== c.id))
     this.write('gogo-demo-picks', this.picks().filter((p) => p.cloth_id !== c.id))
   }
-  async uploadPhoto(_tripId: string, blob: Blob) {
+  async uploadPhoto(tripId: string, blob: Blob, prefix = '') {
+    photoPath(tripId, prefix) // same prefix rule as Supabase
     // demo: keep the (already compressed) image inline
     const url = await new Promise<string>((resolve, reject) => {
       const r = new FileReader()

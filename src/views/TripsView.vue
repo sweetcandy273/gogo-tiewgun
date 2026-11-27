@@ -5,7 +5,9 @@ import { ChevronRight, Plus, RotateCcw, Trash2 } from 'lucide-vue-next'
 import TripForm from '../components/TripForm.vue'
 import { showToast } from '../lib/copy'
 import { errMessage, repo } from '../lib/repo'
-import { deleteAllowed, needsTypedName } from '../lib/tripDelete'
+import VaultUnlockSheet from '../components/VaultUnlockSheet.vue'
+import { deleteAllowed, deleteTripForGood, needsTypedName } from '../lib/tripDelete'
+import { useVaultToken } from '../lib/useVaultToken'
 import type { Trip, TripInput } from '../lib/types'
 import { guides } from '../trips/registry'
 
@@ -22,6 +24,7 @@ const router = useRouter()
 const deleting = ref<Trip | null>(null)
 const typed = ref('')
 const removing = ref(false)
+const unlockFor = ref<Trip | null>(null)
 const hasGuide = (t: Trip) => !!guides[t.slug]
 
 function askDelete(t: Trip) { deleting.value = t; typed.value = '' }
@@ -51,9 +54,14 @@ async function restore(t: Trip) {
 async function confirmDelete() {
   const t = deleting.value
   if (!t || removing.value || !deleteAllowed(t.name, typed.value, hasGuide(t))) return
+  await runDelete(t, useVaultToken(t.slug).token.value)
+}
+/** Supabase: rpc trip_delete needs the vault token when the trip has a vault → unlock sheet, then retry */
+async function runDelete(t: Trip, token: string | null) {
   removing.value = true
   try {
-    await repo.removeTrip(t.id)
+    const r = await deleteTripForGood((id, who) => repo.removeTrip(id, who), t, token)
+    if (r === 'needs_unlock') { unlockFor.value = t; return } // the delete form stays open behind the sheet
     deleting.value = null
     await load()
   } catch (e) {
@@ -62,6 +70,11 @@ async function confirmDelete() {
   } finally {
     removing.value = false
   }
+}
+async function unlockedForDelete(token: string) {
+  const t = unlockFor.value
+  unlockFor.value = null
+  if (t && deleting.value?.id === t.id) await runDelete(t, token)
 }
 
 async function load() {
@@ -176,6 +189,9 @@ const cover = (t: Trip) => guides[t.slug]?.hero.src
       </div>
     </form>
   </div>
+
+  <VaultUnlockSheet v-if="unlockFor" :slug="unlockFor.slug" title="ใส่รหัสเพื่อลบทริป" hint="ทริปนี้มีตู้รหัส ต้องใส่รหัสก่อนลบถาวร"
+                    @unlocked="unlockedForDelete" @close="unlockFor = null" />
 
   <button class="fixed right-5 bottom-8 z-30 grid size-14 place-items-center rounded-full bg-brick text-white shadow-lg active:scale-95" aria-label="สร้างทริปใหม่" @click="formOpen = true">
     <Plus class="size-7" />

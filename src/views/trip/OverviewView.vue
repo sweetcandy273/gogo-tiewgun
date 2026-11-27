@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { CarTaxiFront, ChevronRight, MapPin, Phone, Plane, Wallet } from 'lucide-vue-next'
+import { CarTaxiFront, ChevronRight, MapPin, Pencil, Phone, Plane, Wallet } from 'lucide-vue-next'
 import { amapCity, amapSearchUrl } from '../../lib/amap'
 import { copyPlace } from '../../lib/copy'
 import { showDriver } from '../../lib/driver'
@@ -11,7 +11,7 @@ import ZhText from '../../components/ZhText.vue'
 import { useTrip } from '../../lib/tripContext'
 
 const { trip, guide, base } = useTrip()
-amapCity.value = guide?.amapCity ?? ''
+amapCity.value = guide.value?.amapCity ?? ''
 
 const fixed = clockOverride(window.location.search)
 const now = ref(fixed ?? Date.now())
@@ -19,7 +19,7 @@ const timer = setInterval(() => { now.value = fixed ?? Date.now() }, 60_000)
 onBeforeUnmount(() => clearInterval(timer))
 
 const countdown = computed(() => {
-  const at = guide?.hero.departAt ?? (trip.value.start_date ? trip.value.start_date + 'T00:00:00+07:00' : null)
+  const at = guide.value?.hero.departAt ?? (trip.value.start_date ? trip.value.start_date + 'T00:00:00+07:00' : null)
   if (!at) return null
   const ms = new Date(at).getTime() - now.value
   if (ms <= 0) return null
@@ -52,9 +52,12 @@ const countdown = computed(() => {
 
 
       <section>
-        <h2 class="mb-2 text-lg font-bold">แผนรายวัน</h2>
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">แผนรายวัน</h2>
+          <RouterLink :to="`${base}/edit`" class="btn-ghost min-h-11 !px-3 !py-1 text-xs"><Pencil class="size-3.5" /> แก้ไขแผน</RouterLink>
+        </div>
         <div class="space-y-2">
-          <RouterLink v-for="(d, i) in guide.days" :key="d.label" :to="`${base}/day/${i}`"
+          <RouterLink v-for="(d, i) in guide.days" :key="i" :to="`${base}/day/${i}`"
             class="card flex items-center gap-3 !p-3 transition active:scale-[.99]">
             <span class="grid size-12 shrink-0 place-items-center rounded-xl text-center text-[0.65rem] leading-tight font-bold text-white"
                   :style="{ background: d.accent }">{{ d.label.replace('DAY ', 'วัน ') }}</span>

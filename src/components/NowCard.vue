@@ -7,12 +7,13 @@ import { plainText, usePlanNow } from '../lib/usePlanNow'
 import type { Guide } from '../trips/registry'
 
 const props = defineProps<{ guide: Guide; base: string }>()
-const { state } = usePlanNow(props.guide)
+const { state } = usePlanNow(() => props.guide)
 
 const view = computed(() => {
   const s = state.value
   if (!s || s.kind !== 'during') return null
   const day = props.guide.days[s.current.day]
+  if (!day?.items[s.current.item]) return null
   const cur = day.items[s.current.item]
   const nextDay = s.next ? props.guide.days[s.next.day] : null
   const next = s.next && nextDay ? nextDay.items[s.next.item] : null

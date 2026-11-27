@@ -79,7 +79,7 @@
     },
     {
      "title": "แผนสำรองถ้ารถโรงแรมไม่มา",
-     "body": "<ul><li>Didi/แท็กซี่ระยะ 5.7 กม. — ให้คนขับเปิดมิเตอร์ ดูราคาในแอปก่อนกด <span class=\"tag tag-est\">ประมาณการ</span></li> <li>รถไฟฟ้าสาย 3 (<span class=\"zh\">机场北</span> → <span class=\"zh\">人和</span>) ขบวนสุดท้ายราว 23:00 <span class=\"tag tag-nav\">bendibao</span> → <b>น่าจะไม่ทัน</b> หลัง ตม.</li></ul>",
+     "body": "<ul><li>Didi/แท็กซี่ระยะ 5.7 กม. — ให้คนขับเปิดมิเตอร์ ดูราคาในแอปก่อนกด <span class=\"tag tag-est\">ประมาณการ</span></li><li>รถไฟฟ้าสาย 3 (<span class=\"zh\">机场北</span> → <span class=\"zh\">人和</span>) ขบวนสุดท้ายราว 23:00 <span class=\"tag tag-nav\">bendibao</span> → <b>น่าจะไม่ทัน</b> หลัง ตม.</li></ul>",
      "zh": [
       "机场北",
       "人和"
@@ -356,7 +356,7 @@
     {
      "time": "~12:00",
      "title": "โบสถ์เซนต์ไมเคิล <span class=\"zh\">圣弥厄尔大教堂</span> (ถ่ายภายนอก)",
-     "body": "<b>St. Michael's Cathedral of the Catholic Diocese of Qingdao</b> — 15 Zhejiang Road (<span class=\"zh\">浙江路15号</span>) · เดิน 12–15 นาทีจากร้านก่อนหน้า",
+     "body": "<b>St. Michael&#39;s Cathedral of the Catholic Diocese of Qingdao</b> — 15 Zhejiang Road (<span class=\"zh\">浙江路15号</span>) · เดิน 12–15 นาทีจากร้านก่อนหน้า",
      "zh": [
       "圣弥厄尔大教堂",
       "浙江路15号"

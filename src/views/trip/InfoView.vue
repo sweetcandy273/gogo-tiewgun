@@ -12,13 +12,13 @@ import { PEOPLE, type CheckItem } from '../../lib/types'
 
 const { trip, guide } = useTrip()
 const tripId = trip.value.id
-const guideItems = guide?.checklist ?? []
+const guideItems = computed(() => guide.value?.checklist ?? [])
 
 const rows = ref<CheckItem[]>([])
 const loaded = ref(false)
 const busy = ref(new Set<string>())
 const newLabel = ref('')
-const list = computed(() => mergeChecklist(guideItems, rows.value))
+const list = computed(() => mergeChecklist(guideItems.value, rows.value))
 const doneCount = computed(() => list.value.filter((r) => r.done).length)
 
 // ticks from before the list was shared (kept per device) → uploaded once, then forgotten
@@ -27,7 +27,7 @@ async function migrateLegacy() {
   let legacy: unknown = null
   try { legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? 'null') } catch { legacy = null }
   if (legacy === null) return
-  const up = legacyToRows(tripId, legacy, guideItems, rows.value, me.value || null)
+  const up = legacyToRows(tripId, legacy, guideItems.value, rows.value, me.value || null)
   if (up.length) await repo.saveChecks(up)
   try { localStorage.removeItem(LEGACY_KEY) } catch { /* ignore */ }
   if (up.length) await load()
