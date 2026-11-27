@@ -17,7 +17,8 @@ import type { VaultKV } from './vault'
  * The trip context is injected (deps) instead of imported, so this file does not depend on tripContext/TripLayout.
  */
 
-export const NOTE_MAX = 200
+/** max length of a save note (the SQL keeps 200; the editor asks for a short label) */
+export const NOTE_MAX = 80
 
 export const EDITOR_MESSAGES = {
   invalid: 'แผนใหญ่เกินไป/ข้อมูลไม่ถูกต้อง',
@@ -49,6 +50,8 @@ export interface GuideEditorDeps {
   ready?(): boolean
   /** entries/keys dropped when the stored plan was normalized on load; the next save makes that loss permanent */
   dropped?(): number
+  /** SQL 010 is not installed (guide_get said so): saving is pointless, so it is refused up front */
+  sqlMissing?(): boolean
   /** a save succeeded: the trip context should now hold this doc and version (tripContext.applySaved) */
   onSaved(version: number, data: GuideDoc): void
   /** fetch the latest stored plan into the context (tripContext.reloadGuide); used by loadLatest() */
@@ -84,6 +87,8 @@ export interface GuideEditor {
   errors: ComputedRef<{ path: string; msg: string }[]>
   /** JSON size of the draft (warn at DOC_WARN_BYTES) */
   bytes: ComputedRef<number>
+  /** SQL 010 missing (from the trip context: guide_get said so): the save button must be disabled */
+  sqlMissing: ComputedRef<boolean>
   /** no vault token: show VaultUnlockSheet, render no edit controls */
   needsUnlock: ComputedRef<boolean>
   /** call when an edit view mounts: first time loads the stored draft or the base; later keeps a dirty draft */
@@ -157,6 +162,7 @@ export function useGuideEditor(slug: string, deps: GuideEditorDeps): GuideEditor
   const errors = computed(() => validateDoc(doc.value))
   const bytes = computed(() => docBytes(doc.value))
   const dropped = computed(() => d().dropped?.() ?? 0)
+  const sqlMissing = computed(() => d().sqlMissing?.() ?? false)
   const needsUnlock = computed(() => !s.vault.value?.token.value)
 
   function persist(): void {
@@ -273,6 +279,10 @@ export function useGuideEditor(slug: string, deps: GuideEditorDeps): GuideEditor
   async function save(note?: string): Promise<SaveOutcome> {
     if (s.saving.value) return 'busy'
     if (errors.value.length) return 'blocked'
+    if (sqlMissing.value) {
+      if (!s.error.value) s.error.value = { kind: 'sql', message: new GuideSqlMissingError().message }
+      return 'sql'
+    }
     const n = note?.trim().slice(0, NOTE_MAX) || undefined
     const sent = s.draft.value
     return send(doc.value, n, () => sent)
@@ -327,7 +337,7 @@ export function useGuideEditor(slug: string, deps: GuideEditorDeps): GuideEditor
 
   return {
     draft: s.draft, baseVersion: s.baseVersion, dirty: s.dirty, saving: s.saving, conflict: s.conflict, error: s.error,
-    savedVersion: s.savedVersion, resumed: s.resumed, draftStored: s.draftStored, dropped, errors, bytes, needsUnlock,
+    savedVersion: s.savedVersion, resumed: s.resumed, draftStored: s.draftStored, dropped, errors, bytes, needsUnlock, sqlMissing,
     start, sync, update, save, loadLatest, discard, history, restore, copyText,
   }
 }

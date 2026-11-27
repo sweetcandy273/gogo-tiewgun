@@ -20,7 +20,8 @@ body { @apply bg-cream text-ink antialiased; }
   background: color-mix(in srgb, var(--color-sea) 12%, transparent);
   cursor: pointer;
 }
-.rich .zh, .zh-chip { white-space: nowrap; }
+.rich .zh, .zh-chip { display: inline-block; max-width: 100%; vertical-align: baseline; overflow-wrap: anywhere; } /* stays in one piece when it fits, wraps only when longer than the line */
+.rich { overflow-wrap: anywhere; }
 .rich .zh:active, .zh-chip:active { background: color-mix(in srgb, var(--color-sea) 30%, transparent); }
 .rich b { @apply font-semibold; }
 /* Thai reading shown after a Chinese chip */
@@ -37,7 +38,7 @@ body { @apply bg-cream text-ink antialiased; }
 .tag-new { @apply bg-brick text-white; }
 .tag-nav, .tag-note { @apply bg-slate-200 text-slate-700; }
 
-.card { @apply rounded-2xl bg-white/90 p-4 shadow-sm ring-1 ring-black/5; }
+.card { @apply rounded-2xl bg-white/90 p-4 shadow-sm ring-1 ring-black/5; overflow-wrap: anywhere; }
 @utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50; }
 .btn-primary { @apply btn bg-navy text-white; }
 .btn-ghost { @apply btn bg-white text-navy ring-1 ring-navy/15; }

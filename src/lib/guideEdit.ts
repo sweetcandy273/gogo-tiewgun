@@ -131,6 +131,65 @@ export function removeById<T extends { id: string }>(list: T[], id: string): T[]
   return list.filter((x) => x.id !== id)
 }
 
+/**
+ * Undo after delete: `takeOut` removes one day / item / card / photo / phrase section and returns a snapshot
+ * (the node itself, so ids are kept, plus its index); `restoreRemoved` puts it back. The index is clamped to the
+ * current list, and nothing is restored when the parent day is gone or the id is already present (`canRestore`).
+ */
+export type RemoveTarget =
+  | { kind: 'day' | 'section'; id: string }
+  | { kind: 'item' | 'card' | 'photo'; dayId: string; id: string }
+export type Removed =
+  | { kind: 'day'; node: DraftDay; index: number }
+  | { kind: 'section'; node: DraftSection; index: number }
+  | { kind: 'item'; dayId: string; node: DraftItem; index: number }
+  | { kind: 'card'; dayId: string; node: DraftCard; index: number }
+  | { kind: 'photo'; dayId: string; node: DraftPhoto; index: number }
+
+type DayList = 'items' | 'cards' | 'photos'
+const LISTS = { item: 'items', card: 'cards', photo: 'photos' } as const
+
+function insertAt<T>(list: T[], index: number, node: T): T[] {
+  const at = Math.max(0, Math.min(index, list.length))
+  return [...list.slice(0, at), node, ...list.slice(at)]
+}
+
+export function takeOut(d: Draft, t: RemoveTarget): { draft: Draft; removed: Removed | null } {
+  if (t.kind === 'day') {
+    const index = d.days.findIndex((x) => x.id === t.id)
+    if (index < 0) return { draft: d, removed: null }
+    return { draft: { ...d, days: d.days.filter((x) => x.id !== t.id) }, removed: { kind: 'day', node: d.days[index], index } }
+  }
+  if (t.kind === 'section') {
+    const index = d.phrases.findIndex((x) => x.id === t.id)
+    if (index < 0) return { draft: d, removed: null }
+    return { draft: { ...d, phrases: d.phrases.filter((x) => x.id !== t.id) }, removed: { kind: 'section', node: d.phrases[index], index } }
+  }
+  const c = t as Extract<RemoveTarget, { dayId: string }>
+  const key: DayList = LISTS[c.kind]
+  const parent = d.days.find((x) => x.id === c.dayId)
+  const index = parent ? (parent[key] as { id: string }[]).findIndex((x) => x.id === c.id) : -1
+  if (!parent || index < 0) return { draft: d, removed: null }
+  const node = parent[key][index]
+  const draft = { ...d, days: d.days.map((x) => (x.id === c.dayId ? { ...x, [key]: (x[key] as { id: string }[]).filter((y) => y.id !== c.id) } : x)) }
+  return { draft, removed: { kind: c.kind, dayId: c.dayId, node, index } as Removed }
+}
+
+export function canRestore(d: Draft, r: Removed): boolean {
+  if (r.kind === 'day') return !d.days.some((x) => x.id === r.node.id)
+  if (r.kind === 'section') return !d.phrases.some((x) => x.id === r.node.id)
+  const parent = d.days.find((x) => x.id === r.dayId)
+  return !!parent && !(parent[LISTS[r.kind]] as { id: string }[]).some((x) => x.id === r.node.id)
+}
+
+export function restoreRemoved(d: Draft, r: Removed): Draft {
+  if (!canRestore(d, r)) return d
+  if (r.kind === 'day') return { ...d, days: insertAt(d.days, r.index, r.node) }
+  if (r.kind === 'section') return { ...d, phrases: insertAt(d.phrases, r.index, r.node) }
+  const key = LISTS[r.kind]
+  return { ...d, days: d.days.map((x) => (x.id === r.dayId ? { ...x, [key]: insertAt(x[key] as unknown[], r.index, r.node) } : x)) }
+}
+
 type Rec = Record<string, unknown>
 const isRec = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v)
 const recs = (v: unknown): Rec[] => (Array.isArray(v) ? v.filter(isRec) : [])

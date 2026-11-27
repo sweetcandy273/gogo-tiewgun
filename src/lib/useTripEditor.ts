@@ -4,6 +4,8 @@ import { copyText, showToast } from './copy'
 import { describeErrors, errorTarget, leaveNeedsConfirm } from './editNav'
 import type { GuideDoc } from './guideDoc'
 import { useTrip } from './tripContext'
+import { SQL_MISSING_MESSAGE } from './useGuide'
+import { useUndo } from './useUndo'
 import { useGuideEditor } from './useGuideEditor'
 
 /**
@@ -29,9 +31,12 @@ export function useTripEditor() {
     // the version is the server's answer only after guide_get finished successfully (not a cache / bundled fallback)
     ready: () => !ctx.meta.value.loading && ctx.meta.value.source === 'remote',
     dropped: () => ctx.meta.value.dropped ?? 0,
+    sqlMissing: () => ctx.meta.value.error === SQL_MISSING_MESSAGE,
     onSaved: (v, d) => { ctx.applySaved(d, v) }, // editor gives (version, data), the context takes (data, version)
     reload: ctx.reloadGuide,
   })
+
+  const undo = useUndo(editor)
 
   /** no token → no add/move/delete/save controls (AC-10) */
   const canEdit = computed(() => !editor.needsUnlock.value)
@@ -131,6 +136,6 @@ export function useTripEditor() {
 
   return {
     ctx, base, slug, editor, canEdit, hasGuide, errors, unlockOpen, historyOpen, restoring, leaving,
-    save, reload, copyDraft, restore, jump, onUnlocked, answerLeave,
+    save, reload, copyDraft, restore, jump, onUnlocked, answerLeave, undo,
   }
 }

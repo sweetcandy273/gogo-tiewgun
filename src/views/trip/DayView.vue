@@ -37,7 +37,7 @@ watchEffect(() => { amapCity.value = day.value?.city ?? guide.value?.amapCity ??
       <p class="mb-3 text-xs text-mute">แตะคำภาษาจีน (พื้นสีฟ้า) = คัดลอก + ปุ่ม "ให้คนขับดู" / "Amap"</p>
 
       <ol class="relative space-y-3 border-l-2 pl-5" :style="{ borderColor: day.accent + '55' }">
-        <li v-for="(it, i) in day.items" :key="`${idx}-${i}`" class="relative">
+        <li v-for="(it, i) in day.items" :key="`${idx}-${i}`" class="relative min-w-0">
           <span class="absolute top-4 -left-[1.72rem] size-3 rounded-full ring-4 ring-cream"
                 :class="it.minor ? 'border-2 bg-white' : ''"
                 :style="it.minor ? { borderColor: day.accent } : { background: day.accent }" />
@@ -57,16 +57,16 @@ watchEffect(() => { amapCity.value = day.value?.city ?? guide.value?.amapCity ??
       </ol>
 
       <div v-if="day.photos.length" class="mt-5 grid gap-3" :class="day.photos.length > 1 ? 'grid-cols-2' : ''">
-        <figure v-for="(p, pi) in day.photos" :key="pi" class="overflow-hidden rounded-2xl bg-white shadow-sm">
+        <figure v-for="(p, pi) in day.photos" :key="pi" class="min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm">
           <img :src="p.src" :alt="p.caption" class="aspect-[4/3] w-full object-cover" loading="lazy" />
-          <figcaption class="px-3 py-2 text-[0.7rem] text-mute">{{ p.caption }}</figcaption>
+          <figcaption class="px-3 py-2 text-[0.7rem] [overflow-wrap:anywhere] text-mute">{{ p.caption }}</figcaption>
         </figure>
       </div>
 
       <div v-if="day.cards.length" class="mt-5 space-y-3">
         <section v-for="(c, ci) in day.cards" :key="ci" class="card">
           <div class="mb-1.5 flex items-start justify-between gap-2">
-            <h3 class="font-bold text-navy">{{ c.title }}</h3>
+            <h3 class="min-w-0 font-bold [overflow-wrap:anywhere] text-navy">{{ c.title }}</h3>
             <a v-if="c.zh.length === 1" :href="amapSearchUrl(c.zh[0])" target="_blank" rel="noopener noreferrer" class="btn-ghost !px-2 !py-1 text-xs" @click.stop="copyPlace(c.zh[0])">
               <MapPin class="size-3.5" /> Amap
             </a>

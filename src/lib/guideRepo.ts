@@ -100,7 +100,7 @@ class SupabaseGuide implements GuideApi {
 }
 
 const HISTORY_KEEP = 30
-const NOTE_MAX = 200
+const NOTE_MAX = 200 // same as the SQL (left(p_note, 200)); the editor itself sends at most 80
 const TOKEN_RE = /^[0-9a-f]{64}$/
 
 interface LocalRow { version: number; updated_at: string; data: unknown }

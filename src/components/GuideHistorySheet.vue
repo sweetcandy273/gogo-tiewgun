@@ -83,7 +83,7 @@ onMounted(refresh)
                 v{{ h.version }} <span class="font-normal text-mute">· {{ when(h.saved_at) }}</span>
                 <span v-if="h.version === current" class="ml-1 rounded-full bg-navy/10 px-2 py-0.5 text-xs text-navy">ปัจจุบัน</span>
               </p>
-              <p v-if="h.note" class="truncate text-xs text-ink/70">{{ h.note }}</p>
+              <p v-if="h.note" class="line-clamp-2 text-xs break-words text-ink/70">{{ h.note }}</p>
             </div>
             <button v-if="h.version !== current && confirming !== h.version" type="button" class="btn-ghost min-h-11 shrink-0"
                     :disabled="busy" @click="confirming = h.version"><RotateCcw class="size-4" /> กู้คืน</button>

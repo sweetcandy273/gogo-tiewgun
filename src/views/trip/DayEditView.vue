@@ -10,11 +10,12 @@ import GuideSaveBar from '../../components/GuideSaveBar.vue'
 import ItemForm from '../../components/ItemForm.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import PhotoForm from '../../components/PhotoForm.vue'
+import UndoSnackbar from '../../components/UndoSnackbar.vue'
 import VaultUnlockSheet from '../../components/VaultUnlockSheet.vue'
 import { showToast } from '../../lib/copy'
 import { dayName } from '../../lib/editNav'
 import {
-  move, moveItemToDay, removeById, upsert,
+  move, moveItemToDay, upsert,
   type DraftCard, type DraftDay, type DraftItem, type DraftPhoto,
 } from '../../lib/guideEdit'
 import { plainText } from '../../lib/richText'
@@ -26,7 +27,7 @@ const props = defineProps<{ id: string }>()
 const router = useRouter()
 const {
   ctx, base, slug, editor, canEdit, hasGuide, errors, unlockOpen, historyOpen, restoring, leaving,
-  save, reload, copyDraft, restore, jump, onUnlocked, answerLeave,
+  save, reload, copyDraft, restore, jump, onUnlocked, answerLeave, undo,
 } = useTripEditor()
 const { draft, dirty } = editor
 
@@ -67,7 +68,7 @@ function saveItem(it: DraftItem) {
   itemForm.value = null
 }
 function deleteItem(id: string) {
-  updateDay((d) => ({ ...d, items: removeById(d.items, id) }))
+  undo.remove({ kind: 'item', dayId: props.id, id }, 'รายการ')
 }
 function moveTo(it: DraftItem, to: DraftDay, i: number) {
   menu.value = null
@@ -98,8 +99,7 @@ function confirmRemove() {
   const r = removing.value
   removing.value = null
   if (!r) return
-  if (r.kind === 'card') updateDay((d) => ({ ...d, cards: removeById(d.cards, r.id) }))
-  else updateDay((d) => ({ ...d, photos: removeById(d.photos, r.id) }))
+  undo.remove({ kind: r.kind, dayId: props.id, id: r.id }, r.kind === 'card' ? 'การ์ด' : 'รูป')
 }
 /** the forms have their own two-step delete confirm */
 function formDelete(kind: 'item' | 'card' | 'photo') {
@@ -107,8 +107,8 @@ function formDelete(kind: 'item' | 'card' | 'photo') {
   const card = cardForm.value?.card
   const photo = photoForm.value?.photo
   if (kind === 'item' && item) deleteItem(item.id)
-  if (kind === 'card' && card) updateDay((d) => ({ ...d, cards: removeById(d.cards, card.id) }))
-  if (kind === 'photo' && photo) updateDay((d) => ({ ...d, photos: removeById(d.photos, photo.id) }))
+  if (kind === 'card' && card) undo.remove({ kind: 'card', dayId: props.id, id: card.id }, 'การ์ด')
+  if (kind === 'photo' && photo) undo.remove({ kind: 'photo', dayId: props.id, id: photo.id }, 'รูป')
   itemForm.value = null; cardForm.value = null; photoForm.value = null
 }
 function saveMeta(d: DraftDay) {
@@ -210,7 +210,7 @@ const btn = 'grid size-11 shrink-0 place-items-center rounded-full text-navy dis
 
       <GuideSaveBar v-if="canEdit || dirty" :dirty="dirty" :saving="editor.saving.value" :bytes="editor.bytes.value" :errors="errors"
                     :error="editor.error.value" :conflict="editor.conflict.value" :saved-version="editor.savedVersion.value"
-                    :needs-unlock="editor.needsUnlock.value" :dropped="editor.dropped.value" :draft-stored="editor.draftStored.value"
+                    :needs-unlock="editor.needsUnlock.value" :sql-missing="editor.sqlMissing.value" :dropped="editor.dropped.value" :draft-stored="editor.draftStored.value"
                     @save="save" @reload="reload" @copy="copyDraft" @unlock="unlockOpen = true" @history="historyOpen = true" @jump="jump" />
     </div>
 
@@ -249,6 +249,7 @@ const btn = 'grid size-11 shrink-0 place-items-center rounded-full text-navy dis
                   :confirm-label="removing.kind === 'card' ? 'ลบการ์ด' : 'เอาออก'" @confirm="confirmRemove" @cancel="removing = null" />
   </template>
 
+  <UndoSnackbar :visible="undo.visible.value" :label="undo.label.value" @undo="undo.undo()" />
   <ConfirmSheet v-if="leaving" title="ทิ้งการแก้ไข?" message="ยังไม่ได้บันทึก ถ้าออกตอนนี้การแก้ไขจะหายไป" confirm-label="ทิ้งแล้วออก" cancel-label="อยู่ต่อ"
                 @confirm="answerLeave(true)" @cancel="answerLeave(false)" />
   <GuideHistorySheet v-if="historyOpen" :load="editor.history" :current="editor.baseVersion.value" :dirty="dirty" :busy="restoring"

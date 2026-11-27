@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FOCUSABLE, initialFocus, trapTarget } from './sheetFocus'
+import { FOCUSABLE, escapeTarget, initialFocus, trapTarget } from './sheetFocus'
 
 const f = (name: string) => ({ name, focus() {} })
 type F = ReturnType<typeof f>
@@ -41,5 +41,20 @@ describe('trapTarget', () => {
   })
   it('nothing focusable: nothing to trap', () => {
     expect(trapTarget([], a, false)).toBeNull()
+  })
+})
+
+describe('escapeTarget (stacked sheets)', () => {
+  const sh = (inside: unknown[]) => ({ contains: (n: unknown) => inside.includes(n) })
+  it('no sheets → null', () => expect(escapeTarget([], 'x')).toBeNull())
+  it('focus already inside the top sheet → null (its own handler closes it)', () => {
+    const top = sh(['a'])
+    expect(escapeTarget([sh(['b']), top], 'a')).toBeNull()
+  })
+  it('focus left in a lower sheet or on the body → the top sheet only', () => {
+    const low = sh(['b'])
+    const top = sh(['a'])
+    expect(escapeTarget([low, top], 'b')).toBe(top)
+    expect(escapeTarget([low, top], 'body')).toBe(top)
   })
 })

@@ -7,14 +7,15 @@ import GuideHistorySheet from '../../components/GuideHistorySheet.vue'
 import GuideSaveBar from '../../components/GuideSaveBar.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import PhraseSectionForm from '../../components/PhraseSectionForm.vue'
+import UndoSnackbar from '../../components/UndoSnackbar.vue'
 import VaultUnlockSheet from '../../components/VaultUnlockSheet.vue'
-import { move, removeById, upsert, type DraftSection } from '../../lib/guideEdit'
+import { move, upsert, type DraftSection } from '../../lib/guideEdit'
 import { useTripEditor } from '../../lib/useTripEditor'
 
 /** /t/:slug/edit/phrases — phrase sections (add / edit / delete / reorder) with their phrases (edited in PhraseSectionForm). */
 const {
   base, slug, editor, canEdit, hasGuide, errors, unlockOpen, historyOpen, restoring, leaving,
-  save, reload, copyDraft, restore, jump, onUnlocked, answerLeave,
+  save, reload, copyDraft, restore, jump, onUnlocked, answerLeave, undo,
 } = useTripEditor()
 const { draft, dirty } = editor
 
@@ -29,7 +30,7 @@ function saveSection(s: DraftSection) {
   form.value = null
 }
 function removeSection(id: string) {
-  editor.update((d) => ({ ...d, phrases: removeById(d.phrases, id) }))
+  undo.remove({ kind: 'section', id }, 'หมวด')
 }
 function formDelete() {
   const s = form.value?.section
@@ -87,13 +88,14 @@ const btn = 'grid size-11 shrink-0 place-items-center rounded-full text-navy dis
 
     <GuideSaveBar v-if="canEdit || dirty" :dirty="dirty" :saving="editor.saving.value" :bytes="editor.bytes.value" :errors="errors"
                   :error="editor.error.value" :conflict="editor.conflict.value" :saved-version="editor.savedVersion.value"
-                  :needs-unlock="editor.needsUnlock.value" :dropped="editor.dropped.value" :draft-stored="editor.draftStored.value"
+                  :needs-unlock="editor.needsUnlock.value" :sql-missing="editor.sqlMissing.value" :dropped="editor.dropped.value" :draft-stored="editor.draftStored.value"
                   @save="save" @reload="reload" @copy="copyDraft" @unlock="unlockOpen = true" @history="historyOpen = true" @jump="jump" />
   </div>
 
   <PhraseSectionForm v-if="form" :section="form.section" @save="saveSection" @delete="formDelete" @close="form = null" />
   <ConfirmSheet v-if="removing" :title="`ลบหมวด “${removing.section || 'นี้'}”${removing.items.length ? ` (มี ${removing.items.length} คำ)` : ''}?`"
                 message="กดบันทึกก่อนถึงจะมีผล" confirm-label="ลบหมวด" @confirm="confirmRemove" @cancel="removing = null" />
+  <UndoSnackbar :visible="undo.visible.value" :label="undo.label.value" @undo="undo.undo()" />
   <ConfirmSheet v-if="leaving" title="ทิ้งการแก้ไข?" message="ยังไม่ได้บันทึก ถ้าออกตอนนี้การแก้ไขจะหายไป" confirm-label="ทิ้งแล้วออก" cancel-label="อยู่ต่อ"
                 @confirm="answerLeave(true)" @cancel="answerLeave(false)" />
   <GuideHistorySheet v-if="historyOpen" :load="editor.history" :current="editor.baseVersion.value" :dirty="dirty" :busy="restoring"

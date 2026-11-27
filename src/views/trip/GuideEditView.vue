@@ -7,10 +7,11 @@ import DayMetaForm from '../../components/DayMetaForm.vue'
 import GuideHistorySheet from '../../components/GuideHistorySheet.vue'
 import GuideSaveBar from '../../components/GuideSaveBar.vue'
 import PageHeader from '../../components/PageHeader.vue'
+import UndoSnackbar from '../../components/UndoSnackbar.vue'
 import VaultUnlockSheet from '../../components/VaultUnlockSheet.vue'
 import { showToast } from '../../lib/copy'
 import { dayName, parseDayIndex } from '../../lib/editNav'
-import { addDay, move, removeDay, upsert, type DraftDay } from '../../lib/guideEdit'
+import { addDay, move, upsert, type DraftDay } from '../../lib/guideEdit'
 import { useTripEditor } from '../../lib/useTripEditor'
 
 /** /t/:slug/edit — list of days (add / reorder / header / delete) and the way into the phrases editor. */
@@ -18,7 +19,7 @@ const route = useRoute()
 const router = useRouter()
 const {
   ctx, base, slug, editor, canEdit, hasGuide, errors, unlockOpen, historyOpen, restoring, leaving,
-  save, reload, copyDraft, restore, jump, onUnlocked, answerLeave,
+  save, reload, copyDraft, restore, jump, onUnlocked, answerLeave, undo,
 } = useTripEditor()
 const { draft, dirty } = editor
 
@@ -49,8 +50,7 @@ function confirmRemove() {
   const d = removing.value
   removing.value = null
   if (!d) return
-  editor.update((x) => removeDay(x, d.id))
-  showToast(`ลบ ${d.label || 'วัน'} แล้ว (ยังไม่บันทึก)`)
+  undo.remove({ kind: 'day', id: d.id }, d.label || 'วัน')
 }
 function confirmDiscard() {
   discarding.value = false
@@ -132,7 +132,7 @@ onMounted(async () => {
 
     <GuideSaveBar v-if="canEdit || dirty" :dirty="dirty" :saving="editor.saving.value" :bytes="editor.bytes.value" :errors="errors"
                   :error="editor.error.value" :conflict="editor.conflict.value" :saved-version="editor.savedVersion.value"
-                  :needs-unlock="editor.needsUnlock.value" :dropped="editor.dropped.value" :draft-stored="editor.draftStored.value"
+                  :needs-unlock="editor.needsUnlock.value" :sql-missing="editor.sqlMissing.value" :dropped="editor.dropped.value" :draft-stored="editor.draftStored.value"
                   @save="save" @reload="reload" @copy="copyDraft" @unlock="unlockOpen = true" @history="historyOpen = true" @jump="jump" />
   </div>
 
@@ -142,6 +142,7 @@ onMounted(async () => {
                 @confirm="confirmRemove" @cancel="removing = null" />
   <ConfirmSheet v-if="discarding" title="ทิ้งร่างที่ค้างไว้?" message="กลับไปใช้แผนที่บันทึกล่าสุด" confirm-label="ทิ้งร่าง"
                 @confirm="confirmDiscard" @cancel="discarding = false" />
+  <UndoSnackbar :visible="undo.visible.value" :label="undo.label.value" @undo="undo.undo()" />
   <ConfirmSheet v-if="leaving" title="ทิ้งการแก้ไข?" message="ยังไม่ได้บันทึก ถ้าออกตอนนี้การแก้ไขจะหายไป" confirm-label="ทิ้งแล้วออก" cancel-label="อยู่ต่อ"
                 @confirm="answerLeave(true)" @cancel="answerLeave(false)" />
   <GuideHistorySheet v-if="historyOpen" :load="editor.history" :current="editor.baseVersion.value" :dirty="dirty" :busy="restoring"

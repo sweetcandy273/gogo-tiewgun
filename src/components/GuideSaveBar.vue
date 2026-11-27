@@ -19,11 +19,13 @@ const props = withDefaults(defineProps<{
   /** version just saved → "บันทึกแล้ว" */
   savedVersion?: number | null
   needsUnlock?: boolean
+  /** SQL 010 is not installed: saving cannot work, the button is disabled with an explanation */
+  sqlMissing?: boolean
   /** false when the draft could not be kept on this device */
   draftStored?: boolean
   /** entries/keys of the stored plan dropped on load (unsafe photos, unknown keys): saving makes that permanent */
   dropped?: number
-}>(), { saving: false, errors: () => [], error: null, conflict: null, savedVersion: null, needsUnlock: false, draftStored: true, dropped: 0 })
+}>(), { saving: false, errors: () => [], error: null, conflict: null, savedVersion: null, needsUnlock: false, sqlMissing: false, draftStored: true, dropped: 0 })
 
 const emit = defineEmits<{
   save: [note: string]
@@ -45,7 +47,7 @@ watch(() => props.conflict, () => { confirmReload.value = false })
 const kb = computed(() => `${Math.max(1, Math.round(props.bytes / 1000))} kB`)
 const big = computed(() => props.bytes >= DOC_WARN_BYTES)
 const blocked = computed(() => props.errors.length > 0)
-const canSave = computed(() => !props.saving && !blocked.value && props.conflict == null && !props.needsUnlock)
+const canSave = computed(() => !props.saving && !blocked.value && props.conflict == null && !props.needsUnlock && !props.sqlMissing)
 /** non-conflict error line (conflict has its own banner) */
 const message = computed(() => (props.error && props.error.kind !== 'conflict' ? props.error : null))
 
@@ -88,6 +90,10 @@ function submit() {
       <span class="flex-1">{{ message.message }}</span>
       <button v-if="message.kind === 'auth'" type="button" class="btn-ghost min-h-11 !px-3 !py-1.5" @click="emit('unlock')">ใส่รหัส</button>
     </p>
+    <p v-if="sqlMissing" class="mb-2 flex items-start gap-1.5 rounded-xl bg-sand px-3 py-2 text-sm text-brick" role="alert">
+      <AlertTriangle class="mt-0.5 size-4 shrink-0" />
+      <span>บันทึกไม่ได้ เพราะยังไม่ได้รัน SQL 010 (แผนเที่ยว) ใน Supabase ให้เจ้าของระบบรันก่อน</span>
+    </p>
     <p v-if="dropped > 0" class="mb-2 flex items-start gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
       <AlertTriangle class="mt-0.5 size-4 shrink-0" />
       <span>แผนที่บันทึกไว้มี {{ dropped }} รายการที่แอปอ่านไม่ได้หรือไม่ปลอดภัย (เช่น รูปจากที่อื่น) ถ้าบันทึกต่อ รายการเหล่านี้จะหายไป</span>
@@ -102,7 +108,10 @@ function submit() {
     </div>
 
     <form class="flex gap-2" @submit.prevent="submit">
-      <input v-model="note" class="field min-w-0 flex-1 !py-2 text-sm" :maxlength="NOTE_MAX" placeholder="โน้ต (ถ้ามี) เช่น ย้ายวันที่ 3" aria-label="โน้ตการแก้ไข" />
+      <div class="min-w-0 flex-1">
+        <input v-model="note" class="field w-full min-w-0 !py-2 text-sm" :maxlength="NOTE_MAX" placeholder="โน้ต (ถ้ามี) เช่น ย้ายวันที่ 3" aria-label="โน้ตการแก้ไข" />
+        <p v-if="note.length >= NOTE_MAX - 20" class="mt-0.5 text-right text-[0.65rem] text-mute">{{ note.length }}/{{ NOTE_MAX }}</p>
+      </div>
       <button v-if="needsUnlock" type="button" class="btn-primary min-h-11 shrink-0" @click="emit('unlock')"><Lock class="size-4" /> ใส่รหัส</button>
       <button v-else class="btn-primary min-h-11 shrink-0" :disabled="!canSave">{{ saving ? 'กำลังบันทึก…' : 'บันทึก' }}</button>
     </form>

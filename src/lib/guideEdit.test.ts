@@ -3,7 +3,7 @@ import qingdao from '../trips/qingdao-2027'
 import type { Day, DayItem } from '../trips/registry'
 import { materializeDoc, type GuideDoc } from './guideDoc'
 import {
-  addDay, countItems, fromDraft, move, moveItemToDay, newId, normalizeDraft, removeById, removeDay, toDraft, upsert, type Draft,
+  addDay, canRestore, countItems, fromDraft, move, moveItemToDay, newId, normalizeDraft, removeById, removeDay, restoreRemoved, takeOut, toDraft, upsert, type Draft,
 } from './guideEdit'
 
 const seq = () => { let n = 0; return () => `id${++n}` }
@@ -182,5 +182,99 @@ describe('normalizeDraft (draft resume goes through the sanitize boundary too)',
 
   it('rejects a non-doc', () => {
     expect(normalizeDraft({ days: 1 })).toBeNull()
+  })
+})
+
+describe('takeOut / restoreRemoved (undo after delete)', () => {
+  const base = () => toDraft({
+    days: [
+      day({ label: 'DAY 1', items: [item({ title: 'a' }), item({ title: 'b' }), item({ title: 'c' })], cards: [{ title: 'c1', body: '', zh: [] }, { title: 'c2', body: '', zh: [] }], photos: [{ src: '/trips/a.webp', caption: '1' }, { src: '/trips/b.webp', caption: '2' }] }),
+      day({ label: 'DAY 2' }),
+      day({ label: 'DAY 3' }),
+    ],
+    phrases: [{ section: 's1', items: [] }, { section: 's2', items: [] }, { section: 's3', items: [] }],
+  }, seq())
+
+  it('item: removes it and restores at the same index with the same id', () => {
+    const d = base()
+    const mid = d.days[0].items[1]
+    const { draft, removed } = takeOut(d, { kind: 'item', dayId: d.days[0].id, id: mid.id })
+    expect(draft.days[0].items.map((x) => x.title)).toEqual(['a', 'c'])
+    expect(removed).not.toBeNull()
+    const back = restoreRemoved(draft, removed!)
+    expect(back).toEqual(d)
+    expect(back.days[0].items[1].id).toBe(mid.id)
+  })
+
+  it.each(['card', 'photo'] as const)('%s: round-trips', (kind) => {
+    const d = base()
+    const id = d.days[0][kind === 'card' ? 'cards' : 'photos'][0].id
+    const { draft, removed } = takeOut(d, { kind, dayId: d.days[0].id, id })
+    expect(restoreRemoved(draft, removed!)).toEqual(d)
+  })
+
+  it('day: restores at its position with its items', () => {
+    const d = base()
+    const { draft, removed } = takeOut(d, { kind: 'day', id: d.days[0].id })
+    expect(draft.days).toHaveLength(2)
+    expect(restoreRemoved(draft, removed!)).toEqual(d)
+  })
+
+  it('section: round-trips in the middle', () => {
+    const d = base()
+    const { draft, removed } = takeOut(d, { kind: 'section', id: d.phrases[1].id })
+    expect(draft.phrases.map((s) => s.section)).toEqual(['s1', 's3'])
+    expect(restoreRemoved(draft, removed!)).toEqual(d)
+  })
+
+  it('unknown id → nothing removed, draft untouched', () => {
+    const d = base()
+    const r = takeOut(d, { kind: 'item', dayId: d.days[0].id, id: 'nope' })
+    expect(r.removed).toBeNull()
+    expect(r.draft).toBe(d)
+    expect(takeOut(d, { kind: 'item', dayId: 'nope', id: 'x' }).removed).toBeNull()
+  })
+
+  it('clamps the index when the list got shorter meanwhile', () => {
+    const d = base()
+    const day0 = d.days[0]
+    const { draft, removed } = takeOut(d, { kind: 'item', dayId: day0.id, id: day0.items[2].id }) // index 2
+    const shorter = { ...draft, days: draft.days.map((x, i) => (i === 0 ? { ...x, items: x.items.slice(0, 1) } : x)) }
+    const back = restoreRemoved(shorter, removed!)
+    expect(back.days[0].items.map((x) => x.title)).toEqual(['a', 'c'])
+  })
+
+  it('keeps other edits made after the delete', () => {
+    const d = base()
+    const { draft, removed } = takeOut(d, { kind: 'section', id: d.phrases[0].id })
+    const edited = { ...draft, phrases: draft.phrases.map((s) => ({ ...s, section: s.section + '!' })) }
+    const back = restoreRemoved(edited, removed!)
+    expect(back.phrases.map((s) => s.section)).toEqual(['s1', 's2!', 's3!'])
+  })
+
+  it('parent day deleted meanwhile → cannot restore, draft returned as is', () => {
+    const d = base()
+    const day0 = d.days[0]
+    const { draft, removed } = takeOut(d, { kind: 'item', dayId: day0.id, id: day0.items[0].id })
+    const noDay = removeDay(draft, day0.id)
+    expect(canRestore(noDay, removed!)).toBe(false)
+    expect(restoreRemoved(noDay, removed!)).toBe(noDay)
+  })
+
+  it('already present (undone twice) → cannot restore, no duplicate', () => {
+    const d = base()
+    const { draft, removed } = takeOut(d, { kind: 'day', id: d.days[1].id })
+    const once = restoreRemoved(draft, removed!)
+    expect(canRestore(once, removed!)).toBe(false)
+    expect(restoreRemoved(once, removed!)).toBe(once)
+    expect(once.days).toHaveLength(3)
+  })
+
+  it('does not mutate its input', () => {
+    const d = base()
+    const copy = structuredClone(d)
+    const { draft, removed } = takeOut(d, { kind: 'day', id: d.days[0].id })
+    restoreRemoved(draft, removed!)
+    expect(d).toEqual(copy)
   })
 })

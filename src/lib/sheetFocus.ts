@@ -5,7 +5,7 @@ import type { Directive } from 'vue'
  *   - on open, focus goes into the sheet (first field, else the first button, else the sheet itself)
  *   - Tab / Shift+Tab stay inside the sheet (small focus trap)
  *   - on close, focus returns to whatever had it before
- * Escape-to-close stays in each sheet (@keydown.esc) because only the sheet knows what "close" emits.
+ * Escape-to-close stays in each sheet (stacked sheets: see escapeTarget) (@keydown.esc) because only the sheet knows what "close" emits.
  */
 export const FOCUSABLE = 'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
 const FIELD = 'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled])'
@@ -35,6 +35,37 @@ export function trapTarget(list: ArrayLike<Focusable>, active: unknown, shift: b
   return null
 }
 
+/**
+ * Escape with stacked sheets: only the top (last mounted) sheet closes. Normally focus is inside the top sheet and its
+ * own @keydown.esc handles it; when focus was left in a lower sheet or on the body, this names the top sheet so the
+ * document-level listener can redirect the key to it instead of letting a lower sheet (or nobody) react.
+ */
+export function escapeTarget<T extends { contains(n: unknown): boolean }>(stack: readonly T[], target: unknown): T | null {
+  const top = stack[stack.length - 1]
+  if (!top) return null
+  return top.contains(target) ? null : top
+}
+
+const stack: HTMLElement[] = []
+function onEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape') return
+  const top = escapeTarget(stack, e.target)
+  if (!top) return
+  e.stopPropagation() // a lower sheet must not see it
+  e.preventDefault()
+  top.focus()
+  top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+}
+function push(el: HTMLElement) {
+  if (!stack.length) document.addEventListener('keydown', onEscape, true)
+  stack.push(el)
+}
+function pop(el: HTMLElement) {
+  const i = stack.indexOf(el)
+  if (i >= 0) stack.splice(i, 1)
+  if (!stack.length) document.removeEventListener('keydown', onEscape, true)
+}
+
 const handlers = new WeakMap<object, { onKey: (e: KeyboardEvent) => void; prev: Element | null }>()
 
 export const vSheet: Directive<HTMLElement> = {
@@ -49,6 +80,7 @@ export const vSheet: Directive<HTMLElement> = {
     }
     sheet.addEventListener('keydown', onKey)
     handlers.set(el, { onKey, prev })
+    if (typeof document !== 'undefined') push(el)
     initialFocus(sheet).focus()
   },
   beforeUnmount(el) {
@@ -56,6 +88,7 @@ export const vSheet: Directive<HTMLElement> = {
     if (!h) return
     ;(el as unknown as SheetEl).removeEventListener('keydown', h.onKey)
     handlers.delete(el)
+    pop(el)
     if (h.prev instanceof HTMLElement) h.prev.focus()
   },
 }

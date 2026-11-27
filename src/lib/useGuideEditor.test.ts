@@ -303,7 +303,7 @@ describe('useGuideEditor: save', () => {
     expect(t.saved[1].version).toBe(2)
   })
 
-  it('note is trimmed, capped at 200 chars, and omitted when empty', async () => {
+  it('note is trimmed, capped at 80 chars, and omitted when empty', async () => {
     const api = createLocalGuideApi(mem())
     const spy = vi.spyOn(api, 'save')
     const t = setup({ api })
@@ -311,8 +311,32 @@ describe('useGuideEditor: save', () => {
     ed.start()
     await ed.save('   ')
     expect(spy.mock.calls[0][4]).toBeUndefined()
-    await ed.save('x'.repeat(250))
-    expect(spy.mock.calls[1][4]).toHaveLength(200)
+    await ed.save('x'.repeat(120))
+    expect(spy.mock.calls[1][4]).toHaveLength(80)
+  })
+
+  it('note reaches history through the local api; restore keeps "restore vN"', async () => {
+    const t = setup()
+    const ed = useGuideEditor(t.s, t.deps)
+    ed.start()
+    ed.update(retitle('A'))
+    await ed.save('ย้ายวันที่ 3')
+    await ed.restore(1)
+    const h = await ed.history()
+    expect(h.ok && h.entries.map((e) => e.note)).toEqual(['restore v1', 'ย้ายวันที่ 3'])
+  })
+
+  it('sqlMissing: save is refused without calling the api, and the flag is exposed', async () => {
+    const api = createLocalGuideApi(mem())
+    const spy = vi.spyOn(api, 'save')
+    const t = setup({ api })
+    const ed = useGuideEditor(t.s, { ...t.deps, sqlMissing: () => true })
+    ed.start()
+    ed.update(retitle('A'))
+    expect(ed.sqlMissing.value).toBe(true)
+    expect(await ed.save('x')).toBe('sql')
+    expect(spy).not.toHaveBeenCalled()
+    expect(ed.dirty.value).toBe(true)
   })
 
   it('conflict: keeps the draft, shows the version, does not call onSaved', async () => {
